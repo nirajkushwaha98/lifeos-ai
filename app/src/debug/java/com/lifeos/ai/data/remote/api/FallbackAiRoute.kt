@@ -18,12 +18,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 
 /**
- * Claude through the official Anthropic Java SDK — DEBUG BUILDS ONLY. It is the last model in the
- * fallback chain: Claude is billed per request, so it only answers once every free Gemini model
+ * The paid last-resort model through its official Java SDK — DEBUG BUILDS ONLY. It is the last model in the
+ * fallback chain: It is billed per request, so it only answers once every free Gemini model
  * is out of quota. The SDK's own retries are off ([com.anthropic.client.okhttp.AnthropicOkHttpClient]
  * is built with maxRetries(0)) so [FallbackChain] is the single retry layer.
  */
-class ClaudeRoute(private val client: AnthropicClient, private val model: String) : AiRoute {
+class FallbackAiRoute(private val client: AnthropicClient, private val model: String) : AiRoute {
 
     override val id: String = model
 
@@ -51,7 +51,7 @@ class ClaudeRoute(private val client: AnthropicClient, private val model: String
         RouteResult.Failure(AiError.SERVER_NOT_CONFIGURED, FailureKind.UNAVAILABLE)
     } catch (e: BadRequestException) {
         // An empty prepaid balance is a 400 invalid_request_error with no distinct type — only its
-        // message says so. Treat it like an exhausted quota (skip Claude) rather than a bad request.
+        // message says so. Treat it like an exhausted quota (skip this route) rather than a bad request.
         if (isCreditExhausted(e)) RouteResult.Failure(AiError.DAILY_LIMIT, FailureKind.QUOTA_EXHAUSTED)
         else RouteResult.Failure(AiError.INVALID_INPUT, FailureKind.INVALID_REQUEST)
     } catch (e: AnthropicServiceException) { // e.g. 402 billing_error, 413 request_too_large
@@ -68,7 +68,7 @@ class ClaudeRoute(private val client: AnthropicClient, private val model: String
             .model(model)
             // Adaptive thinking is always on and counts toward max_tokens, so leave it room.
             .maxTokens(if (prompt.quick) QUICK_MAX_TOKENS else MAX_TOKENS)
-            // No temperature: current Claude models reject sampling parameters.
+            // No temperature: current models reject sampling parameters.
             .outputConfig(
                 BetaOutputConfig.builder()
                     .effort(if (prompt.quick) BetaOutputConfig.Effort.LOW else BetaOutputConfig.Effort.MEDIUM)
