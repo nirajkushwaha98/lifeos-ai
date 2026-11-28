@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-  validateRequest, ValidationError, buildGeminiBody, extractText, parseIntent, LIMITS, parseModels, classifyGemini, buildClaudeParams,
+  validateRequest, ValidationError, buildGeminiBody, extractText, parseIntent, LIMITS, parseModels, classifyGemini, buildFallbackParams,
 } = require("../src/validation");
 
 test("rejects missing or invalid mode", () => {
@@ -93,9 +93,9 @@ test("classifyGemini tells a daily free-tier 429 apart from a per-minute one", (
   assert.deepEqual(classifyGemini(200, { promptFeedback: { blockReason: "SAFETY" } }, null), { type: "blocked" });
 });
 
-test("buildClaudeParams sends no sampling params, low effort for voice, and a refusal fallback", () => {
+test("buildFallbackParams sends no sampling params, low effort for voice, and a refusal fallback", () => {
   const history = [{ role: "model", content: "orphan" }, { role: "user", content: "hi" }, { role: "model", content: "hello" }];
-  const voice = buildClaudeParams(validateRequest({ mode: "chat", message: "aaj kya karun?", style: "voice", history }), "claude-opus-5-5");
+  const voice = buildFallbackParams(validateRequest({ mode: "chat", message: "aaj kya karun?", style: "voice", history }), "claude-opus-5-5");
   assert.equal(voice.temperature, undefined);
   assert.deepEqual(voice.output_config, { effort: "low" });
   assert.match(voice.system, /read aloud/);
@@ -104,9 +104,9 @@ test("buildClaudeParams sends no sampling params, low effort for voice, and a re
   assert.equal(voice.fallbacks, "default");
   assert.ok(voice.max_tokens >= 4096);
 
-  const text = buildClaudeParams(validateRequest({ mode: "chat", message: "plan my week" }), "claude-opus-5-5");
+  const text = buildFallbackParams(validateRequest({ mode: "chat", message: "plan my week" }), "claude-opus-5-5");
   assert.deepEqual(text.output_config, { effort: "medium" });
-  const haiku = buildClaudeParams(validateRequest({ mode: "tool", tool: "summarize", message: "note" }), "claude-haiku-5-5");
+  const haiku = buildFallbackParams(validateRequest({ mode: "tool", tool: "summarize", message: "note" }), "claude-haiku-5-5");
   assert.equal(haiku.fallbacks, undefined);
   assert.equal(haiku.betas, undefined);
 });

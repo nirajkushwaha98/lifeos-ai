@@ -68,18 +68,18 @@ No location, contacts, SMS, call log, or broad storage permissions are requested
 | Email address, name, user IDs | Yes (if signed in) | No | Account management | Yes (guest mode) | Firebase Auth |
 | Other user-generated content (tasks, reminders, notes) | Yes (if cloud sync on) | No | App functionality | Yes | Firestore, owner-only |
 | Financial info → Other financial info (user-entered income/expense amounts) | Yes (if cloud sync on) | No | App functionality | Yes | Not bank data |
-| Messages → Other in-app messages (AI prompts) | Yes, processed ephemerally | Yes — processed by Google Gemini (or Anthropic Claude as a fallback) as a service provider | App functionality | Yes | Not stored on server |
+| Messages → Other in-app messages (AI prompts) | Yes, processed ephemerally | Yes — processed by Google Gemini (or a second AI provider as a fallback) as a service provider | App functionality | Yes | Not stored on server |
 | Audio | No | — | — | — | Speech handled by device recognizer; not collected by the app |
 | Device or other IDs (advertising ID) | Yes | Yes (AdMob) | Advertising, fraud prevention | Consent where required | |
 | App interactions / diagnostics (crash logs) | Yes | No | Analytics / stability | Yes (toggle) | Crashlytics; Analytics off by default |
 | Photos / files | No (stay on device) | — | — | — | Documents & profile photo are local only |
 
-Note: data processed by a service provider on your behalf (Firebase, Gemini, Claude) is generally not "sharing" under Play's definitions; AdMob's collection is disclosed as shared for advertising. Verify against the current Play Console guidance before submitting.
+Note: data processed by a service provider on your behalf (Firebase, Gemini, the fallback provider) is generally not "sharing" under Play's definitions; AdMob's collection is disclosed as shared for advertising. Verify against the current Play Console guidance before submitting.
 
 ## Content rating & policies
 
 - IARC questionnaire: utility/productivity app with user-generated text and AI chat; no violence, gambling or mature content.
-- **AI-generated content policy**: the assistant has safety filtering (Gemini safety settings; Claude's safety classifiers with server-side refusal fallback), a system prompt restricting harmful content; users can report problems via the support email. Consider adding an in-app "Report response" action before launch if required for your target markets.
+- **AI-generated content policy**: the assistant has safety filtering (Gemini safety settings; the fallback provider's safety classifiers with server-side refusal fallback), a system prompt restricting harmful content; users can report problems via the support email. Consider adding an in-app "Report response" action before launch if required for your target markets.
 - **Financial features**: the description and in-app disclaimer state it is a personal tracker, not a bank-connected or lending service.
 - **Foreground service (microphone)**: `VoiceSessionService` (`FOREGROUND_SERVICE_MICROPHONE`) keeps a user-started voice conversation going with the screen off, always with an ongoing notification and an End button; it stops when the conversation ends, is muted, or after 5 minutes of silence. Declare it under *App content → Foreground service permissions* ("Microphone — continue a voice conversation the user started") with a short video of starting voice mode, locking the screen, talking, and ending from the notification.
 - **Ads policy**: no ads on launch/exit, auth or during data entry; interstitials frequency-capped at natural breaks.
@@ -88,7 +88,7 @@ Note: data processed by a service provider on your behalf (Firebase, Gemini, Cla
 ## Release checklist
 
 - [ ] `app/google-services.json` from the production Firebase project
-- [ ] AI backend deployed, `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` secrets set (fresh keys — not the ones used for testing), Anthropic credits + spend limit, App Check enforced
+- [ ] AI backend deployed, `GEMINI_API_KEY` and `ANTHROPIC_API_KEY` secrets set (fresh keys — not the ones used for testing), the fallback provider credits + spend limit, App Check enforced
 - [ ] Production AdMob IDs in `~/.gradle/gradle.properties`, UMP message published, `app-ads.txt` live
 - [ ] `keystore.properties` + upload key; `./gradlew :app:bundleRelease`
 - [ ] Bump `versionCode`

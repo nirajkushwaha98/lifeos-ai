@@ -162,7 +162,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
-    // Claude fallback for developer testing only; release builds never include it (see src/release).
+    // the fallback provider fallback for developer testing only; release builds never include it (see src/release).
     debugImplementation(libs.anthropic.java)
     implementation(libs.kotlinx.coroutines.play.services)
 

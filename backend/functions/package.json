@@ -1,6 +1,6 @@
 {
   "name": "lifeos-ai-functions",
-  "description": "Secure AI proxy for LifeOS AI: Gemini with model fallback, Claude as last resort (Firebase Cloud Functions v2)",
+  "description": "Secure AI proxy for LifeOS AI: Gemini with model fallback, the fallback provider as last resort (Firebase Cloud Functions v2)",
   "private": true,
   "main": "index.js",
   "engines": {

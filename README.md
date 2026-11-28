@@ -111,12 +111,12 @@ Sync is offline-first: Room is the source of truth; `SyncWorker` (WorkManager, n
 ## 4. AI backend (Cloud Functions) — keys never ship in the APK
 
 ```
-Android app ──(Firebase ID token, callable)──▶ aiAssist (Cloud Function) ──(secret keys)──▶ Gemini models ─▶ Claude (last resort)
+Android app ──(Firebase ID token, callable)──▶ aiAssist (Cloud Function) ──(secret keys)──▶ Gemini models ─▶ the fallback provider (last resort)
 ```
 
 `backend/functions/index.js` validates input, requires auth, enforces a per-user daily quota (default 100), caps history to 10 messages, maps errors to proper codes, and whitelists the structured intents the model may return. The app re-validates every intent (`RemoteIntentMapper`) and always asks the user to confirm before saving.
 
-**Retries and fallback** (`src/fallback.js`, mirrored in the app's `FallbackChain.kt`): each request tries the models in `GEMINI_MODELS` in order — every Gemini model has its own free-tier quota — then Claude. Timeouts, 5xx and 529 are retried once with exponential backoff + jitter (honouring the provider's retry hint); a 429 waits only when the provider asks for a pause of 2.5 s or less, otherwise the next model is tried. A model that hits its **daily** free quota (`...PerDay...` quota id) or an empty Claude balance is skipped until it resets, so later requests don't waste time on it. Bad requests (400) and safety blocks stop immediately. When nothing can answer, the app shows a specific message (busy → "try again in a minute"; quota used up → "limit resets in a few hours"). The whole request is capped at 45 s.
+**Retries and fallback** (`src/fallback.js`, mirrored in the app's `FallbackChain.kt`): each request tries the models in `GEMINI_MODELS` in order — every Gemini model has its own free-tier quota — then the fallback provider. Timeouts, 5xx and 529 are retried once with exponential backoff + jitter (honouring the provider's retry hint); a 429 waits only when the provider asks for a pause of 2.5 s or less, otherwise the next model is tried. A model that hits its **daily** free quota (`...PerDay...` quota id) or an empty the fallback provider balance is skipped until it resets, so later requests don't waste time on it. Bad requests (400) and safety blocks stop immediately. When nothing can answer, the app shows a specific message (busy → "try again in a minute"; quota used up → "limit resets in a few hours"). The whole request is capped at 45 s.
 
 The callable functions require the **Blaze (pay-as-you-go)** plan.
 
@@ -144,7 +144,7 @@ Create a Gemini API key at <https://aistudio.google.com/apikey> and store it in 
 firebase functions:secrets:set GEMINI_API_KEY
 ```
 
-Then the Anthropic key for the Claude fallback (create one at <https://console.anthropic.com> — the Claude API is prepaid, so add credits under *Plans & Billing*). Enter `none` to deploy without Claude:
+Then the fallback provider key for fallback provider (create one at <https://console.anthropic.com> — the fallback provider API is prepaid, so add credits under *Plans & Billing*). Enter `none` to deploy without the fallback provider:
 
 ```bash
 firebase functions:secrets:set ANTHROPIC_API_KEY
@@ -169,7 +169,7 @@ ANTHROPIC_API_KEY=your-anthropic-key
 ANTHROPIC_MODEL=claude-opus-5-5
 ```
 
-**Debug** builds then call the providers directly (`DirectAiService` + `FallbackChain`, same prompts, limits and fallback order as the backend, no sign-in needed), so AI chat, note tools and Voice mode work on the emulator or your own phone. Claude goes through the official Anthropic Java SDK, which is a `debugImplementation` dependency living only in `src/debug` — **release** builds contain neither the SDK nor any key (the `DEV_*` BuildConfig fields exist only in the debug build type) and always use the secure backend above. A key inside an APK can be extracted, so never share or publish a debug build that has one; restrict the Gemini key to the Generative Language API and set a spend limit on the Anthropic account. Remove both keys to test the backend path in debug. Logcat tag `AiFallback` shows which model answered and why a fallback happened (never keys or prompts).
+**Debug** builds then call the providers directly (`DirectAiService` + `FallbackChain`, same prompts, limits and fallback order as the backend, no sign-in needed), so AI chat, note tools and Voice mode work on the emulator or your own phone. the fallback provider goes through the official Java SDK of the fallback provider, which is a `debugImplementation` dependency living only in `src/debug` — **release** builds contain neither the SDK nor any key (the `DEV_*` BuildConfig fields exist only in the debug build type) and always use the secure backend above. A key inside an APK can be extracted, so never share or publish a debug build that has one; restrict the Gemini key to the Generative Language API and set a spend limit on the fallback provider account. Remove both keys to test the backend path in debug. Logcat tag `AiFallback` shows which model answered and why a fallback happened (never keys or prompts).
 
 ---
 

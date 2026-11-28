@@ -242,12 +242,12 @@ function classifyGemini(status, json, retryAfterHeader) {
 }
 
 /**
- * Builds Claude Messages API params (for client.beta.messages.create) from a validated request.
- * No temperature: current Claude models reject sampling parameters. Thinking is adaptive and
+ * Builds the fallback provider Messages API params (for client.beta.messages.create) from a validated request.
+ * No temperature: current the fallback provider models reject sampling parameters. Thinking is adaptive and
  * counts toward max_tokens, so quick requests still get room. Refusals are re-run server-side on
- * Anthropic's recommended model (`fallbacks: "default"`), except on Haiku, which has no fallback.
+ * the fallback provider's recommended model (`fallbacks: "default"`), except on Haiku, which has no fallback.
  */
-function buildClaudeParams(req, model) {
+function buildFallbackParams(req, model) {
   const quick = isQuick(req);
   let system;
   let messages;
@@ -277,5 +277,5 @@ function buildClaudeParams(req, model) {
 
 module.exports = {
   LIMITS, ValidationError, validateRequest, buildGeminiBody, extractText, parseIntent,
-  parseModels, classifyGemini, buildClaudeParams, thinkingConfigFor,
+  parseModels, classifyGemini, buildFallbackParams, thinkingConfigFor,
 };

@@ -75,7 +75,7 @@ class FallbackAiRoute(private val client: AnthropicClient, private val model: St
                     .build(),
             )
         if (serverFallback) {
-            // If a safety classifier declines, the API re-runs the request on Anthropic's recommended model.
+            // If a safety classifier declines, the API re-runs the request on the fallback provider's recommended model.
             builder.addBeta(SERVER_FALLBACK_BETA).putAdditionalBodyProperty("fallbacks", JsonValue.from("default"))
         }
         prompt.system?.let { builder.system(it) }
